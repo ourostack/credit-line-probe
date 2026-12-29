@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Stands in for git: can answer history questions slowly, or stop Desk right after it writes files.
+mode=$(cat "$TRIAL/mode" 2>/dev/null)
+words=" $* "
+if [[ $mode == slow && ( $words == *" merge-base "* || $words == *" rev-list "* ) ]]; then
+  echo "$(date +%T) slow: git $*" >> "$TRIAL/slow.log"
+  sleep 45 </dev/null >/dev/null 2>&1
+fi
+if [[ $mode == interrupt && $words == *" read-tree "* && $words == *" -u "* && $words != *" -n "* && $words != *" --dry-run "* ]]; then
+  echo none > "$TRIAL/mode"
+  "$REAL_GIT" "$@"
+  echo "killed Desk after: git $*" >> "$TRIAL/slow.log"
+  kill -9 $PPID
+  exit 137
+fi
+exec "$REAL_GIT" "$@"

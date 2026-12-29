@@ -1,0 +1,22 @@
+name: build
+on: push
+permissions: {}
+jobs:
+  slow-git:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { desk: 3.2.1604, ref: ea63f46959b75ed4937c174b9f3e4bf249512b32 }
+          - { desk: 3.2.1610, ref: 518f5ab00ab4876a7d05dc033a6fb635beaceb94 }
+    name: slow-git ${{ matrix.desk }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: ourostack/desk, ref: "${{ matrix.ref }}", path: desk-src }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bash trial.sh
+        env: { PLUGIN: "${{ github.workspace }}/desk-src/plugins/desk" }
