@@ -19,5 +19,4 @@ try() { # name, text appended to track.md (printf format)
   node call.mjs task_archive '{"track":"garden","slug":"job"}' | head -c 500; echo
   ls -d "$DESK"/garden/job "$DESK"/garden/_archive/job 2>/dev/null; cat "$card"; git -C "$DESK" status --porcelain
 }
-try prose 'See [the job](job/task.md) caf\xe9\n'
-try table '\n## Tasks\n\n| Task | State |\n|---|---|\n| [job](job/task.md) | done |\n\nA caf\xe9\n'
+try row '\n## Tasks\n\n| Slug | State | Card |\n|---|---|---|\n| `job` | done | [card](job/task.md) |\n\nA caf\xe9\n'
