@@ -1,0 +1,35 @@
+name: Dry builds of the hosted Desk Workers
+on: push
+permissions:
+  contents: read
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ourostack/desk
+          ref: e9ac0f936506cd2e279d547b5bd78bdaabf5ad0a
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build what deploy.sh builds
+        run: |
+          set -eux
+          b=$RUNNER_TEMP/build; mkdir $b
+          git archive HEAD hosted plugins/desk | tar -x -C $b
+          npm ci --omit=dev --silent --prefix $b/hosted
+          npm ci --omit=dev --silent --prefix $b/plugins/desk/mcp
+          tar --exclude hosted/test --exclude '*.map' --exclude '*.d.ts' --exclude '*.d.mts' --exclude '*.d.cts' -czf $b/code.tgz -C $b hosted plugins
+          ls -l $b/code.tgz
+          mkdir $b/try; tar -xzf $b/code.tgz -C $b/try
+          PORT=8099 DESK_SIGNING_KEY=$(openssl rand -hex 32) node $b/try/hosted/src/main.js & sleep 8
+          test "$(curl -fsS http://127.0.0.1:8099/healthz)" = ok
+          mkdir -p $b/hosted/public/code; mv $b/code.tgz $b/hosted/public/code/$(git rev-parse HEAD).tgz
+      - name: Hooks Worker
+        if: ${{ !cancelled() }}
+        run: npx --yes wrangler@4.170.0 versions upload --dry-run --config $RUNNER_TEMP/build/hosted/cloudflare/wrangler.hooks.jsonc
+      - name: Desk Worker
+        if: ${{ !cancelled() }}
+        run: npx --yes wrangler@4.170.0 versions upload --dry-run --config $RUNNER_TEMP/build/hosted/cloudflare/wrangler.jsonc
